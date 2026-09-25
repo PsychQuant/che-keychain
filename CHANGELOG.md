@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Spectra specs and change proposals now live under `docs/spectra/` instead of `openspec/`. The `explicit-keychain-replacement` change moved to `docs/spectra/changes/` (history kept as a rename), the duplicate `openspec/config.yaml` was removed in favour of `docs/spectra/config.yaml` (same `schema: spec-driven`), and `.spectra.yaml`, the `.gitignore` rule for the Spectra vector index, and the Spectra section at the top of `CLAUDE.md` point at the new location. `spectra list` now finds the change again. No change to the binary (#21).
+
 ## [0.4.0] — 2026-09-25
 
 ### Added
