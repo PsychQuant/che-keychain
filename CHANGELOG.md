@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `set` (dialog) now applies the same pre-dialog refusal as `--from-clipboard`: if the destination changes between the preflight check and the dialog to an item this binary cannot replace (another application's or an allow-all item without `--replace`, or a non-file-keychain item), it is refused before the user types anything, instead of after. Both sources share one rule, and the clipboard path's refusals now say "The clipboard was left as is." (#20).
+
 ## [0.4.0] — 2026-09-25
 
 ### Added

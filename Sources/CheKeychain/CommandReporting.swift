@@ -43,3 +43,21 @@ func ownItemOverwriteNotice(daemon: Bool) -> String {
         + " A new value that is added but reads back wrong is left in place and reported, and the old one is gone."
         + (daemon ? " It is prompt-on-read today; Store CHANGES it to daemon-readable." : "")
 }
+
+/// The refusal both prompting sources (dialog, `--from-clipboard`) apply to the
+/// destination class observed just before their dialog opens (#20). It runs
+/// after a passed preflight, which refuses every class that returns a message
+/// here, so a non-nil result means the destination differs from what preflight
+/// saw; the message says only that. `--replace` still lets `.foreign` /
+/// `.allowAll` through (#7); `.unsupported` is refused either way, as preflight
+/// does. `save` checks again at write time for a change while the dialog is open.
+func preDialogRefusal(existing: KeychainStore.Existing, replace: Bool) -> String? {
+    switch existing {
+    case .none, .own:
+        return nil
+    case .foreign, .allowAll:
+        return replace ? nil : "the destination changed to an item this binary cannot replace — nothing was written."
+    case .unsupported:
+        return "the destination changed to an item this binary cannot replace — nothing was written. Inspect the destination before retrying."
+    }
+}

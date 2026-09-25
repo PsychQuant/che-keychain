@@ -95,6 +95,8 @@ case .set(let a):
         // daemon-readable. The probe fails closed (preflight just passed).
         let existing: KeychainStore.Existing
         do { existing = try KeychainStore.inspectExisting(service: a.service, account: a.account) } catch { dieWith(error) }
+        // Same refusal as the clipboard path, before the user types anything (#20).
+        if let refusal = preDialogRefusal(existing: existing, replace: a.replace) { die(refusal) }
         let replaces: Bool
         if case .none = existing { replaces = false } else { replaces = true }
         existsAtDialog = replaces
@@ -139,7 +141,10 @@ case .set(let a):
         // now is anomalous and fails CLOSED (no dialog whose claims could be wrong).
         let overwrite: String
         let existing: KeychainStore.Existing
-        do { existing = try KeychainStore.inspectExisting(service: a.service, account: a.account) } catch { dieWith(error) }
+        do { existing = try KeychainStore.inspectExisting(service: a.service, account: a.account) } catch { dieWith(error, note: "\n  The clipboard was left as is.") }
+        // Same refusal as the dialog path (#20); `save` would refuse these anyway,
+        // so no dialog whose claims could be wrong is shown.
+        if let refusal = preDialogRefusal(existing: existing, replace: a.replace) { die(refusal + " The clipboard was left as is.") }
         switch existing {
         case .none:
             overwrite = "New item: nothing is stored at this destination yet."
@@ -148,13 +153,12 @@ case .set(let a):
             overwrite = ownItemOverwriteNotice(daemon: a.daemon)
             existsAtDialog = true
         case .foreign, .allowAll:
-            guard a.replace else { die("the destination changed to an item this binary cannot replace — nothing was written.") }
+            // Only reached under --replace: preDialogRefusal refused it otherwise.
             overwrite = "An item ALREADY EXISTS: --replace explicitly replaces it, including its application ACL. A readable backup is required before deletion."
             existsAtDialog = true
-        default:
-            // Unreachable after a passed preflight unless the slot changed meanwhile;
-            // say what save() will do (refuse), not what it would do for an own item.
-            die("the destination changed to an item this binary cannot replace — nothing was written. Inspect the destination before retrying.")
+        case .unsupported:
+            // Refused by preDialogRefusal above; kept so the switch stays exhaustive.
+            die("the destination changed to an item this binary cannot replace — nothing was written. Inspect the destination before retrying. The clipboard was left as is.")
         }
         if a.replace { classAtDialog = existing }
         let warning = PromptDialog.warningText(daemon: a.daemon, replacing: existing)
